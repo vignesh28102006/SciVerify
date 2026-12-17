@@ -9,6 +9,7 @@ Usage:
     python run.py frontend    # Launches only the Vite Frontend
 """
 
+import argparse
 import os
 import sys
 import subprocess
@@ -27,7 +28,9 @@ def find_project_dirs():
 
 def main():
     root_dir, backend_dir = find_project_dirs()
-    mode = sys.argv[1].lower() if len(sys.argv) > 1 else "all"
+    parser = argparse.ArgumentParser(description="Launch the SciVerify development services.")
+    parser.add_argument("mode", nargs="?", type=str.lower, choices=("all", "backend", "frontend"), default="all")
+    mode = parser.parse_args().mode
 
     print("=" * 68)
     print("      SCIVERIFY - BIOMEDICAL SCIENTIFIC CLAIM VERIFICATION INSTRUMENT     ")
@@ -64,9 +67,11 @@ def main():
 
         print("\n" + "=" * 68)
         print("  APPLICATION ACTIVE & READY FOR EVALUATION")
-        print("  - Frontend UI    : http://localhost:5173")
-        print("  - Backend API   : http://localhost:8001")
-        print("  - Swagger Docs  : http://localhost:8001/docs")
+        if mode in ("all", "frontend"):
+            print("  - Frontend UI   : http://localhost:5173")
+        if mode in ("all", "backend"):
+            print("  - Backend API   : http://localhost:8001")
+            print("  - Swagger Docs  : http://localhost:8001/docs")
         print("  Press Ctrl+C to terminate all services safely.")
         print("=" * 68 + "\n")
 
@@ -76,7 +81,7 @@ def main():
             for name, proc in processes:
                 if proc.poll() is not None:
                     print(f"[!] {name} process terminated with exit code {proc.returncode}.")
-                    return
+                    return proc.returncode if proc.returncode >= 0 else 128 - proc.returncode
 
     except KeyboardInterrupt:
         print("\n[*] Shutting down SciVerify services...")
@@ -89,4 +94,4 @@ def main():
         print("[*] All services stopped.")
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
